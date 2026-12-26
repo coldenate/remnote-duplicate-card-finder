@@ -31,6 +31,7 @@ jobs:
           unzip -tq PluginZip.zip
           unzip -p PluginZip.zip manifest.json | cmp - public/manifest.json
           unzip -p PluginZip.zip logo.svg | cmp - public/logo.svg
+          unzip -p PluginZip.zip THIRD-PARTY-NOTICES.txt | cmp - THIRD-PARTY-NOTICES.txt
           sha256sum PluginZip.zip
       - name: Check production dependency advisories
         run: npm audit --omit=dev --audit-level=high
