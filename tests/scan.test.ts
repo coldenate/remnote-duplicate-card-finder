@@ -328,3 +328,16 @@ test('a deep chain uses bounded iterative reads and still visits the second sour
   assert.ok(f.batches[1].includes('sibling'));
   assert.equal(new Set(f.batches.flat()).size, 2000);
 });
+
+test('compare again refreshes renamed source labels without changing the selection or reading extra rows', async () => {
+  const f = fresh();
+  f.courses();
+  const before = await scan(f);
+  f.rows.set('chem', { ...f.rows.get('chem')!, text: ['Geology'] });
+  const after = await scan(f);
+  assert.deepEqual(after.sources, [f.sources[0], { id: 'chem', title: 'Geology' }]);
+  assert.equal(before.sources[1].title, 'Chemistry');
+  assert.equal(f.sources[1].title, 'Chemistry');
+  assert.deepEqual(after.groups, before.groups);
+  assert.equal(f.batches.length, 4);
+});

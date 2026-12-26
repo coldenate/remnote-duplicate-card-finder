@@ -30,6 +30,11 @@ function plain(text: Row['text']) {
   return text.join('').normalize('NFC').replace(/\r\n?/g, '\n').trim();
 }
 
+function sourceLabel(row: Row): Source {
+  const title = Array.isArray(row.text) && row.text.map(part => typeof part === 'string' ? part : '…').join('').trim();
+  return { id: row._id, title: title || 'Untitled document' };
+}
+
 export async function currentDocument(api: Reader, signal?: AbortSignal): Promise<Source | undefined> {
   signal?.throwIfAborted();
   const pane = await api.window.getFocusedPaneId();
@@ -40,8 +45,7 @@ export async function currentDocument(api: Reader, signal?: AbortSignal): Promis
   const row = await api.rem.findOne(id);
   signal?.throwIfAborted();
   if (!row || row._id !== id || row.type === api.types.PORTAL || !await row.isDocument()) return;
-  const title = row.text?.map(part => typeof part === 'string' ? part : '…').join('').trim();
-  return { id, title: title || 'Untitled document' };
+  return sourceLabel(row);
 }
 
 export async function openCopy(api: Reader, id: string, signal?: AbortSignal) {
@@ -105,6 +109,7 @@ export async function compare(api: Reader, sources: Source[], signal: AbortSigna
     visited.add(source.id);
   }
   const branches = sources.map(() => new Branch());
+  const refreshed = sources.slice();
   const excluded = { portals: 0, repeated: 0, complex: 0, rich: 0, inactive: 0, other: 0, unavailable: 0 };
   const index = new Map<string, Group>();
   const missing: number[] = [];
@@ -137,7 +142,8 @@ export async function compare(api: Reader, sources: Source[], signal: AbortSigna
         } catch {
           // Missing metadata leaves this source unreadable.
         }
-        if (!valid || !Array.isArray(row?.children)) { missing.push(source); return; }
+        if (!valid || !row || !Array.isArray(row.children)) { missing.push(source); return; }
+        refreshed[source] = sourceLabel(row);
       }
       if (!row || !Array.isArray(row.children) || (parent !== undefined && row.parent !== parent)) {
         excluded.unavailable++;
@@ -189,10 +195,11 @@ export async function compare(api: Reader, sources: Source[], signal: AbortSigna
     }
   }
   const groups = [...index.values()].filter(group => group.copies.some(copy => copy.source !== group.copies[0].source));
-  return { groups, missing, excluded, capped, linksCapped, checked: visited.size,
+  return { sources: refreshed, groups, missing, excluded, capped, linksCapped, checked: visited.size,
     partial: capped || linksCapped || !!missing.length || excluded.unavailable > 0 };
 }
 export interface Report {
+  sources: Source[];
   groups: Group[];
   missing: number[];
   excluded: Record<'portals' | 'repeated' | 'complex' | 'rich' | 'inactive' | 'other' | 'unavailable', number>;

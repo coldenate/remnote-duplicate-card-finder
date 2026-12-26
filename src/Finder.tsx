@@ -3,11 +3,11 @@ import { compare, currentDocument, openCopy, type Reader, type Report, type Sour
 
 const perPage = 6;
 const directionLabels = { forward: 'Forward', backward: 'Reverse only', both: 'Both directions' };
-function Results({ report, sources, open }: {
-  report: Report; sources: Source[]; open: (id: string) => void;
+function Results({ report, open }: {
+  report: Report; open: (id: string) => void;
 }) {
   const [position, setPosition] = useState({ group: 0, offset: 0 });
-  const { groups, excluded, checked, missing, capped, partial } = report;
+  const { sources, groups, excluded, checked, missing, capped, partial } = report;
   const { group, offset } = position;
   const current = groups[group];
   const notEnough = sources.length - missing.length < 2;
@@ -110,6 +110,7 @@ export function Finder({ api }: { api: Reader }) {
         const result = await compare(api, sources, signal, n => setStatus(`Comparing… ${n.toLocaleString()} Rem requested`));
         if (!signal.aborted) {
           setStatus('');
+          setSources(result.sources);
           setReport(result);
         }
       } else if (id && !await openCopy(api, id, signal) && !signal.aborted) {
@@ -153,7 +154,7 @@ export function Finder({ api }: { api: Reader }) {
       {scanning ? 'Cancel' : report ? 'Compare again' : 'Compare cards'}
     </button>
     <div role="status">{status}</div>
-    {report && <Results report={report} sources={sources} open={id => run('open', id)} />}
+    {report && <Results report={report} open={id => run('open', id)} />}
     <footer>Read only · Basic text cards · 2,000 Rem limit</footer>
   </main>;
 }
