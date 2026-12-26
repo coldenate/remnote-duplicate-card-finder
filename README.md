@@ -35,7 +35,7 @@ The Omnibar command opens the finder. There are no settings to configure. **Remo
 
 ## Read the coverage warning
 
-Each comparison requests up to **2,000 distinct Rem in total**, including the source documents. Expand **Exclusions** to see what was skipped. **Partial coverage** means the scan reached the limit or couldn't read part of a source. A missing branch can hide a match. If fewer than two documents are readable, the finder stops rather than reporting zero matches.
+Each comparison requests up to **2,000 distinct Rem in total**, including the source documents. A separate limit of 4,000 child links keeps repeated or invalid links from stalling the scan. Expand **Exclusions** to see what was skipped. **Partial coverage** means the scan reached either limit or couldn't read part of a source. A missing branch can hide a match. If fewer than two documents are readable, the finder stops rather than reporting zero matches.
 
 | Problem | What to do |
 | --- | --- |

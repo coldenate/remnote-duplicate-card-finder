@@ -20,6 +20,7 @@ function Results({ report, sources, open }: {
     {partial && <div role="alert" className="warning">
       <strong>Partial coverage</strong>
       {capped && <p>Reached the 2,000 Rem limit. Try smaller documents.</p>}
+      {report.linksCapped && <p>Too many repeated or invalid child links. Try smaller documents.</p>}
       {missing.map(i => <p key={i}>Source {i + 1} is missing or no longer a document. Remove it and try again.</p>)}
       {excluded.unavailable > 0 && <p>{excluded.unavailable} inaccessible or moved. Their branches may be missing.</p>}
       {notEnough && <p>Comparison stopped. Two readable documents are required.</p>}
