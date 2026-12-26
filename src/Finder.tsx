@@ -99,7 +99,7 @@ export function Finder({ api }: { api: Reader }) {
     setStatus('');
     try {
       if (action === 'add') {
-        const source = await currentDocument(api);
+        const source = await currentDocument(api, signal);
         if (signal.aborted) return;
         if (!source) setStatus('Open a document in the editor first.');
         else if (sources.some(item => item.id === source.id)) setStatus('Already added. Open a different document.');
@@ -111,7 +111,7 @@ export function Finder({ api }: { api: Reader }) {
           setStatus('');
           setReport(result);
         }
-      } else if (id && !await openCopy(api, id) && !signal.aborted) {
+      } else if (id && !await openCopy(api, id, signal) && !signal.aborted) {
         setStatus('Copy unavailable. Compare again to refresh the report.');
       }
     } catch {

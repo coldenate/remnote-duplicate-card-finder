@@ -208,3 +208,51 @@ test('wide tree bounds SDK calls, checks both courses and distinguishes exact ca
   assert.equal(peak, 8);
   t.diagnostic(`${f.batches.length} findMany calls, ${ids.length} IDs, ${directionCalls} direction calls, peak ${peak}`);
 });
+
+test('slow metadata does not reorder matches or copies in the same batch', async () => {
+  const f = fresh();
+  f.courses('backward');
+  const release = Promise.withResolvers<void>();
+  for (const { id } of f.sources) f.put(id + '-new', id, 'Second question', 'New answer');
+  f.rows.get('bio-water')!.getCards = async () => {
+    await release.promise;
+    return [{ remId: 'bio-water', type: 'backward' }];
+  };
+  f.rows.get('chem-water')!.getCards = async () => {
+    await new Promise<void>(resolve => setImmediate(resolve));
+    setImmediate(release.resolve);
+    return [{ remId: 'chem-water', type: 'backward' }];
+  };
+  const { groups } = await scan(f);
+  assert.deepEqual(groups.map(g => g.question), ['H₂O', 'Second question']);
+  assert.deepEqual(groups[0].copies.map(c => c.id), ['bio-water', 'chem-water']);
+});
+
+test('closing the finder during a lookup stops navigation and further document reads', async () => {
+  const f = fresh();
+  f.courses();
+  const read = f.api.rem.findOne;
+  let controller = new AbortController();
+  let documentReads = 0;
+  f.rows.get('bio')!.isDocument = async () => { documentReads++; return true; };
+  f.api.rem.findOne = async id => { controller.abort(); return read(id); };
+  await assert.rejects(openCopy(f.api, 'bio-water', controller.signal), { name: 'AbortError' });
+  assert.deepEqual(f.opened, []);
+  controller = new AbortController();
+  await assert.rejects(currentDocument(f.api, controller.signal), { name: 'AbortError' });
+  assert.equal(documentReads, 0);
+});
+
+test('a mismatched lookup cannot open or select another Rem', async () => {
+  const f = fresh();
+  f.api.rem.findOne = async () => f.rows.get('chem');
+  assert.equal(await openCopy(f.api, 'gone'), false);
+  assert.equal(await currentDocument(f.api), undefined);
+  assert.deepEqual(f.opened, []);
+});
+
+test('abort at the final progress callback never returns a report', async () => {
+  const f = fresh();
+  const controller = new AbortController();
+  await assert.rejects(compare(f.api, f.sources, controller.signal, () => controller.abort()), { name: 'AbortError' });
+});

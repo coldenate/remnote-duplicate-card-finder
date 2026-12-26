@@ -23,19 +23,25 @@ function plain(text: Row['text']) {
   return text.join('').normalize('NFC').replace(/\r\n?/g, '\n').trim();
 }
 
-export async function currentDocument(api: Reader): Promise<Source | undefined> {
+export async function currentDocument(api: Reader, signal?: AbortSignal): Promise<Source | undefined> {
+  signal?.throwIfAborted();
   const pane = await api.window.getFocusedPaneId();
+  signal?.throwIfAborted();
   const id = pane && await api.window.getOpenPaneRemId(pane);
+  signal?.throwIfAborted();
   if (!id) return;
   const row = await api.rem.findOne(id);
-  if (!row || row.type === api.types.PORTAL || !await row.isDocument()) return;
+  signal?.throwIfAborted();
+  if (!row || row._id !== id || row.type === api.types.PORTAL || !await row.isDocument()) return;
   const title = row.text?.map(part => typeof part === 'string' ? part : '…').join('').trim();
   return { id, title: title || 'Untitled document' };
 }
 
-export async function openCopy(api: Reader, id: string) {
+export async function openCopy(api: Reader, id: string, signal?: AbortSignal) {
+  signal?.throwIfAborted();
   const row = await api.rem.findOne(id);
-  if (!row) return false;
+  signal?.throwIfAborted();
+  if (!row || row._id !== id) return false;
   await row.openRemInContext();
   return true;
 }
@@ -106,7 +112,8 @@ export async function compare(api: Reader, sources: Source[], signal: AbortSigna
     }
     signal.throwIfAborted();
     const byId = new Map(rows?.map(row => [row._id, row]));
-    await Promise.all(batch.map(async ({ id, source, parent }) => {
+    const matches = await Promise.all(batch.map(async ({ id, source, parent }) => {
+      signal.throwIfAborted();
       const row = byId.get(id);
       if (parent === undefined) {
         const valid = row && row.type !== api.types.PORTAL && await row.isDocument().catch(() => false);
@@ -128,6 +135,13 @@ export async function compare(api: Reader, sources: Source[], signal: AbortSigna
         return;
       }
       if (typeof result === 'string') { excluded[result]++; return; }
+      return { id, source, result };
+    }));
+    signal.throwIfAborted();
+    // Keep the traversal order even when host lookups finish out of order.
+    for (const match of matches) {
+      if (!match) continue;
+      const { id, source, result } = match;
       const key = JSON.stringify([result.direction, result.question, result.answer]);
       let group = index.get(key);
       if (!group) {
@@ -135,9 +149,9 @@ export async function compare(api: Reader, sources: Source[], signal: AbortSigna
         index.set(key, group);
       }
       group.copies.push({ id, source });
-    }));
-    signal.throwIfAborted();
+    }
     progress(visited.size);
+    signal.throwIfAborted();
     if (sources.length - missing.length < 2) break;
     batch = [];
     let empty = 0;
