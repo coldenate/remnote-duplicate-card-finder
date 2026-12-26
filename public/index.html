@@ -1,0 +1,21 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Cross-Document Duplicate Finder</title>
+</head>
+<body>
+  <script>
+    const widget = new URLSearchParams(location.search).get('widgetName');
+    if (widget === 'index' || widget === 'finder') {
+      const script = document.createElement('script');
+      script.type = 'module';
+      script.src = widget + '-sandbox.js';
+      document.body.appendChild(script);
+    } else {
+      document.body.textContent = 'Open this plugin from RemNote.';
+    }
+  </script>
+</body>
+</html>

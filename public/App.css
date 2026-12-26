@@ -1,0 +1,63 @@
+body {
+  margin: 0;
+  --paper: #fff;
+  --ink: #202336;
+  --subtle: #565f73;
+  --line: #d8dce7;
+  --accent: #3646ad;
+  --soft: #eff2ff;
+  --action: #3646ad;
+  --warn: #794200;
+  --notice: #fff1d1;
+  color: var(--ink);
+  background: var(--paper);
+  font: 14px/1.45 system-ui, sans-serif;
+}
+body.dark {
+  color-scheme: dark;
+  --paper: #1c1e26;
+  --ink: #f2f3fa;
+  --subtle: #bec3d4;
+  --line: #464c60;
+  --accent: #b3c1ff;
+  --soft: #2a3047;
+  --action: #485bc8;
+  --warn: #ffda92;
+  --notice: #48351f;
+}
+.finder { box-sizing: border-box; max-width: 560px; padding: 20px 16px; margin: auto; overflow-wrap: anywhere; }
+.finder * { box-sizing: border-box; }
+.finder :is(h1,h2,h3,p,ol,ul,dl) { margin: 0; padding: 0; }
+.finder h1 { font-size: 21px; letter-spacing: -.025em; }
+.finder h2 { font-size: 16px; }
+.finder h2 span { color: var(--subtle); font-size: 13px; font-weight: 500; margin-left: 4px; }
+.finder .intro { color: var(--subtle); margin: 4px 0 16px; }
+.finder :is(header,nav,ol li,.copy) { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.finder ol li { padding: 5px 0; border-bottom: 1px solid var(--line); }
+.finder ol li > span:nth-child(2) { flex: 1; }
+.finder .number { color: var(--subtle); font-variant-numeric: tabular-nums; }
+.finder ul { list-style: none; }
+.finder button, .finder summary { color: var(--accent); cursor: pointer; font: inherit; font-weight: 550; min-height: 36px; }
+.finder button { background: none; border: 1px solid var(--line); border-radius: 7px; padding: 7px 10px; }
+.finder button:not(:disabled):hover { background: var(--soft); border-color: var(--accent); color: var(--accent); }
+.finder button:disabled { color: var(--subtle); background: none; cursor: default; border-color: var(--line); font-weight: 400; }
+.finder :focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
+.finder .text { font-size: 13px; border-color: transparent; padding: 4px; }
+.finder .hint, .finder footer { color: var(--subtle); font-size: 13px; margin-top: 8px; }
+.finder .add, .finder .primary { width: 100%; margin-top: 12px; min-height: 41px; }
+.finder .primary { color: white; background: var(--action); border-color: var(--action); }
+.finder [role=status]:not(:empty) { margin-top: 12px; }
+.finder .results { margin-top: 18px; border-top: 1px solid var(--line); padding-top: 16px; }
+.finder .warning { background: var(--notice); color: var(--warn); padding: 12px; margin-bottom: 16px; border-radius: 6px; }
+.finder summary { font-weight: 500; font-size: 13px; padding: 8px 0; }
+.finder dl { display: grid; grid-template-columns: 1fr auto; font-size: 13px; color: var(--subtle); gap: 6px; margin-bottom: 14px; }
+.finder dd { margin: 0; }
+.finder article { border: 1px solid var(--line); border-radius: 10px; padding: 14px; }
+.finder .meta { color: var(--subtle); font-size: 13px; }
+.finder h3 { font-size: 16px; margin-top: 7px; white-space: pre-wrap; }
+.finder .answer { white-space: pre-wrap; margin: 6px 0 14px; }
+.finder .copy { width: 100%; margin-top: 6px; background: var(--soft); border-color: transparent; text-align: start; }
+.finder .copy span:last-child { flex: none; font-size: 13px; }
+.finder nav { margin-top: 12px; flex-wrap: wrap; }
+.finder footer { margin-top: 18px; }
+@media (max-width: 300px) { .finder { padding: 14px 10px; } .finder header, .finder .copy { flex-wrap: wrap; } }

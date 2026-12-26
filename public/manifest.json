@@ -1,0 +1,12 @@
+{
+  "manifestVersion": 1,
+  "id": "remnote-duplicate-card-finder",
+  "name": "Cross-Document Duplicate Finder",
+  "author": "coldenate",
+  "repoUrl": "https://github.com/coldenate/remnote-duplicate-card-finder",
+  "description": "Find basic text cards with matching questions, answers and directions across 2–5 documents. Open each copy in context.",
+  "version": { "major": 1, "minor": 1, "patch": 0 },
+  "requestNative": false,
+  "requiredScopes": [{ "type": "All", "level": "Read" }],
+  "enableOnMobile": false
+}

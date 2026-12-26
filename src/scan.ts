@@ -1,0 +1,166 @@
+import type { PluginRem, RemType, RNPlugin } from '@remnote/plugin-sdk';
+
+export const LIMIT = 2000;
+const BATCH = 8;
+export type Row = Pick<PluginRem, '_id' | 'parent' | 'type' | 'text' | 'backText' | 'children' |
+  'isDocument' | 'isCardItem' | 'isProperty' | 'getPracticeDirection' | 'openRemInContext'> & {
+  getCards(): Promise<{ remId: string; type: string | { clozeId: string } }[]>;
+};
+export interface Reader {
+  types: Pick<typeof RemType, 'DEFAULT_TYPE' | 'PORTAL'>;
+  window: Pick<RNPlugin['window'], 'getFocusedPaneId' | 'getOpenPaneRemId'>;
+  rem: {
+    findOne(id: string): Promise<Row | undefined>;
+    findMany(ids: string[]): Promise<Row[] | undefined>;
+  };
+}
+export type Source = { id: string; title: string };
+type Copy = { id: string; source: number };
+type Group = { question: string; answer: string; direction: 'forward' | 'backward' | 'both'; copies: Copy[] };
+
+function plain(text: Row['text']) {
+  if (!text?.every(part => typeof part === 'string')) return undefined;
+  return text.join('').normalize('NFC').replace(/\r\n?/g, '\n').trim();
+}
+
+export async function currentDocument(api: Reader): Promise<Source | undefined> {
+  const pane = await api.window.getFocusedPaneId();
+  const id = pane && await api.window.getOpenPaneRemId(pane);
+  if (!id) return;
+  const row = await api.rem.findOne(id);
+  if (!row || row.type === api.types.PORTAL || !await row.isDocument()) return;
+  const title = row.text?.map(part => typeof part === 'string' ? part : '…').join('').trim();
+  return { id, title: title || 'Untitled document' };
+}
+
+export async function openCopy(api: Reader, id: string) {
+  const row = await api.rem.findOne(id);
+  if (!row) return false;
+  await row.openRemInContext();
+  return true;
+}
+
+async function classify(row: Row, types: Reader['types'], signal: AbortSignal):
+  Promise<keyof Report['excluded'] | Omit<Group, 'copies'>> {
+  if (!row.backText?.length) return 'other';
+  if (row.type !== types.DEFAULT_TYPE || row.children?.length) return 'complex';
+  const front = plain(row.text);
+  const back = plain(row.backText);
+  if (front === undefined || back === undefined) return 'rich';
+  if (!front || !back) return 'other';
+  const direction = await row.getPracticeDirection();
+  signal.throwIfAborted();
+  if (!direction) return 'unavailable';
+  if (direction === 'none') return 'inactive';
+  if (await row.isCardItem()) return 'complex';
+  signal.throwIfAborted();
+  if (await row.isProperty()) return 'complex';
+  signal.throwIfAborted();
+  const cards = await row.getCards();
+  if (!cards.length) return 'inactive';
+  if (!cards.every(card => card.remId === row._id)) return 'complex';
+  if (direction === 'both') {
+    if (cards.length !== 2 || !cards.some(card => card.type === 'forward') ||
+        !cards.some(card => card.type === 'backward')) return 'complex';
+  } else if (cards.length !== 1 || cards[0].type !== direction) return 'complex';
+  return direction === 'backward'
+    ? { question: back, answer: front, direction }
+    : { question: front, answer: back, direction };
+}
+
+// Keep the host's child arrays, not a second queue of every ID in a wide tree.
+class Branch {
+  private queue: { parent: string; children: string[]; index: number }[] = [];
+  add(parent: string, children: string[]) {
+    if (children.length) this.queue.push({ parent, children, index: 0 });
+  }
+  next() {
+    const head = this.queue[0];
+    if (!head) return;
+    const id = head.children[head.index++];
+    if (head.index === head.children.length) this.queue.shift();
+    return { id, parent: head.parent };
+  }
+}
+
+export async function compare(api: Reader, sources: Source[], signal: AbortSignal, progress: (n: number) => void) {
+  const visited = new Set(sources.map(source => source.id));
+  if (visited.size !== sources.length || visited.size < 2 || visited.size > 5) {
+    throw new RangeError('Choose 2–5 different documents.');
+  }
+  const branches = sources.map(() => new Branch());
+  const excluded = { portals: 0, repeated: 0, complex: 0, rich: 0, inactive: 0, other: 0, unavailable: 0 };
+  const index = new Map<string, Group>();
+  const missing: number[] = [];
+  let capped = false;
+  let cursor = 0;
+  let batch: (Copy & { parent?: string })[] = sources.map(({ id }, source) => ({ id, source }));
+  while (batch.length) {
+    signal.throwIfAborted();
+    let rows: Row[] | undefined;
+    try {
+      rows = await api.rem.findMany(batch.map(item => item.id));
+    } catch {
+      // Every requested ID in a rejected batch counts against coverage and the cap.
+      rows = undefined;
+    }
+    signal.throwIfAborted();
+    const byId = new Map(rows?.map(row => [row._id, row]));
+    await Promise.all(batch.map(async ({ id, source, parent }) => {
+      const row = byId.get(id);
+      if (parent === undefined) {
+        const valid = row && row.type !== api.types.PORTAL && await row.isDocument().catch(() => false);
+        if (!valid || !row?.children) { missing.push(source); return; }
+      }
+      if (!row || !row.children || (parent !== undefined && row.parent !== parent)) {
+        excluded.unavailable++;
+        return;
+      }
+      if (row.type === api.types.PORTAL) { excluded.portals++; return; }
+      branches[source].add(id, row.children);
+      if (parent === undefined) return;
+      let result;
+      try {
+        result = await classify(row, api.types, signal);
+      } catch {
+        signal.throwIfAborted();
+        excluded.unavailable++;
+        return;
+      }
+      if (typeof result === 'string') { excluded[result]++; return; }
+      const key = JSON.stringify([result.direction, result.question, result.answer]);
+      let group = index.get(key);
+      if (!group) {
+        group = { ...result, copies: [] };
+        index.set(key, group);
+      }
+      group.copies.push({ id, source });
+    }));
+    signal.throwIfAborted();
+    progress(visited.size);
+    if (sources.length - missing.length < 2) break;
+    batch = [];
+    let empty = 0;
+    while (!capped && batch.length < BATCH && empty < branches.length) {
+      const source = cursor++ % branches.length;
+      const child = branches[source].next();
+      if (!child) { empty++; continue; }
+      empty = 0;
+      if (visited.has(child.id)) { excluded.repeated++; continue; }
+      if (visited.size === LIMIT) { capped = true; break; }
+      visited.add(child.id);
+      batch.push({ ...child, source });
+    }
+  }
+  const groups = [...index.values()].filter(group => group.copies.some(copy => copy.source !== group.copies[0].source));
+  return { groups, missing, excluded, capped, checked: visited.size,
+    partial: capped || !!missing.length || excluded.unavailable > 0 };
+}
+export interface Report {
+  groups: Group[];
+  missing: number[];
+  excluded: Record<'portals' | 'repeated' | 'complex' | 'rich' | 'inactive' | 'other' | 'unavailable', number>;
+  capped: boolean;
+  checked: number;
+  partial: boolean;
+}

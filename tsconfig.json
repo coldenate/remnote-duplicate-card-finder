@@ -1,0 +1,15 @@
+{
+  "compilerOptions": {
+    "paths": { "zod": ["./node_modules/zod/v3/index.d.cts"] },
+    "target": "ES2022",
+    "lib": ["ES2022", "ES2024.Promise", "DOM"],
+    "module": "ESNext",
+    "moduleResolution": "Bundler",
+    "jsx": "react-jsx",
+    "strict": true,
+    "skipLibCheck": true,
+    "noEmit": true,
+    "isolatedModules": true
+  },
+  "include": ["src", "tests"]
+}
