@@ -9,3 +9,5 @@ Kept match and copy order stable when host lookups finish at different times. Cl
 Bounded traversal of repeated child links and preserved readable matches when a batch contains malformed data. Unsupported directions and incomplete text can no longer create spurious matches.
 
 Kept partial coverage alerts visible when RemNote hides elements with its own warning class.
+
+Disabled stale commands when closing or restarting the plugin. Repeated activation now registers one command. Failed launches display a retry message when RemNote can show it.
