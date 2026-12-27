@@ -20,7 +20,8 @@ object-assign: Copyright (c) Sindre Sorhus <sindresorhus@gmail.com> (sindresorhu
 mitt: Copyright (c) 2021 Jason Miller
 nanoid: Copyright 2017 Andrey Sitnik <andrey@sitnik.ru>
 Underscore: Copyright (c) 2009-2022 Jeremy Ashkenas, Julian Gonggrijp, and DocumentCloud and Investigative Reporters & Editors
-Zod: Copyright (c) 2020-2025 Colin McDonnell
+Zod (bundled SDK): Copyright (c) 2020 Colin McDonnell
+Zod (resolved package): Copyright (c) 2025 Colin McDonnell
 debug: Copyright (c) 2014-2017 TJ Holowaychuk <tj@vision-media.ca>
        Copyright (c) 2018-2021 Josh Junon
 ms: Copyright (c) 2016 Zeit, Inc.
