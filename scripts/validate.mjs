@@ -18,6 +18,7 @@ assert.equal(manifest.requestNative, false);
 assert.deepEqual(manifest.requiredScopes, [{ type: 'All', level: 'Read' }]);
 assert.ok(readFileSync('README.md', 'utf8').includes(manifest.name));
 assert.ok(readFileSync('public/logo.svg', 'utf8').includes('<svg'));
+assert.equal(readFileSync('public/logo.png').subarray(0, 8).toString('hex'), '89504e470d0a1a0a', 'Expected a PNG marketplace logo');
 const notices = readFileSync('THIRD-PARTY-NOTICES.txt', 'utf8');
 for (const credit of ['TJ Holowaychuk', 'Josh Junon', 'Zeit, Inc.', 'Vercel, Inc.']) {
   assert.ok(notices.includes(credit), `Missing bundled dependency credit for ${credit}`);

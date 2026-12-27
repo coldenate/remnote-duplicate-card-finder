@@ -4,7 +4,7 @@ import { readFile, writeFile } from 'node:fs/promises';
 import { zipSync } from 'fflate';
 
 const files = {};
-for (const name of ['manifest.json', 'logo.svg', 'index.html', 'App.css']) {
+for (const name of ['manifest.json', 'logo.svg', 'logo.png', 'index.html', 'App.css']) {
   files[name] = await readFile(`public/${name}`);
 }
 // Preserve the README's repository-relative image paths alongside the root plugin icon.

@@ -7,7 +7,7 @@
   "supportUrl": "https://github.com/coldenate/remnote-duplicate-card-finder/issues",
   "changelogUrl": "https://github.com/coldenate/remnote-duplicate-card-finder/blob/main/CHANGELOG.md",
   "description": "Compare two to five documents for basic text flashcards with matching questions, answers and directions. Open each copy in context to decide what to keep.",
-  "version": { "major": 1, "minor": 1, "patch": 0 },
+  "version": { "major": 1, "minor": 1, "patch": 1 },
   "requestNative": false,
   "requiredScopes": [{ "type": "All", "level": "Read" }],
   "enableOnMobile": false
