@@ -3,7 +3,7 @@ import { compare, currentDocument, openCopy, type Reader, type Report, type Sour
 
 const perPage = 6;
 const directionLabels = { forward: 'Forward', backward: 'Reverse only', both: 'Both directions' };
-function Results({ report, open }: {
+export function Results({ report, open }: {
   report: Report; open: (id: string) => void;
 }) {
   const [position, setPosition] = useState({ group: 0, offset: 0 });
@@ -17,7 +17,7 @@ function Results({ report, open }: {
     heading.current?.focus();
   }
   return <section className="results" aria-label="Comparison results">
-    {partial && <div role="alert" className="warning">
+    {partial && <div role="alert" className="finder-coverage-alert">
       <strong>Partial coverage</strong>
       {capped && <p>Reached the 2,000 Rem limit. Try smaller documents.</p>}
       {report.linksCapped && <p>Too many repeated or invalid child links. Try smaller documents.</p>}
