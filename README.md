@@ -10,6 +10,8 @@ Compare basic text flashcards across **two to five RemNote documents**. Open eac
 2. In the right sidebar, choose **Add current document**. Open **Chemistry** in the editor and add it the same way. Check the numbered list, then choose **Compare cards**.
 3. Review the question, answer and direction. Use **Open 1** and **Open 2** to visit the copies in context. For longer reports, move between matches or page through copies.
 
+The number before a document title is its position in your source list. The number after **Open** counts copies of the current match in the order found. For example, **Open 1** beside **2. Chemistry** takes you to the first copy, in Chemistry. Choose by document title.
+
 ![Illustration: Biology and Chemistry each contain Water ← H₂O. The reverse-only match asks H₂O and answers Water. Open 1 leads to Biology and Open 2 to Chemistry. The two Cell answers differ.](public/walkthrough.svg)
 
 In this example **Water ← H₂O** is practiced in reverse: you see **H₂O** and recall **Water**. Both documents have that exact card. **Cell** means a unit of life in one course and an electrochemical device in the other, so it doesn't match. The finder compares text, not meaning. Check the surrounding notes even when the wording is identical.
@@ -35,7 +37,7 @@ The Omnibar command opens the finder. There are no settings to configure. **Remo
 
 ## Read the coverage warning
 
-Each comparison requests up to **2,000 distinct Rem in total**, including the source documents. Expand **Exclusions** to see what was skipped. **Partial coverage** means the scan reached the limit or couldn't read part of a source. A missing branch can hide a match. If fewer than two documents are readable, the finder stops rather than reporting zero matches.
+Each comparison requests up to **2,000 distinct Rem in total**, including the source documents. A separate limit of 4,000 child links keeps repeated or invalid links from stalling the scan. Expand **Exclusions** to see what was skipped. **Partial coverage** means the scan reached either limit or couldn't read part of a source. A missing branch can hide a match. If fewer than two documents are readable, the finder stops rather than reporting zero matches.
 
 | Problem | What to do |
 | --- | --- |
@@ -66,4 +68,4 @@ Validation uses the pinned RemNote SDK's manifest parser. The build writes `Plug
 
 ## License
 
-No license is specified for the plugin itself. Bundled dependencies retain their own licenses; see [third-party notices](THIRD-PARTY-NOTICES.txt).
+Copyright © 2026 coldenate. This plugin is available under the [MIT License](LICENSE.txt). Bundled dependencies retain their own licenses. See the [third-party notices](THIRD-PARTY-NOTICES.txt).

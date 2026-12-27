@@ -208,3 +208,136 @@ test('wide tree bounds SDK calls, checks both courses and distinguishes exact ca
   assert.equal(peak, 8);
   t.diagnostic(`${f.batches.length} findMany calls, ${ids.length} IDs, ${directionCalls} direction calls, peak ${peak}`);
 });
+
+test('slow metadata does not reorder matches or copies in the same batch', async () => {
+  const f = fresh();
+  f.courses('backward');
+  const release = Promise.withResolvers<void>();
+  for (const { id } of f.sources) f.put(id + '-new', id, 'Second question', 'New answer');
+  f.rows.get('bio-water')!.getCards = async () => {
+    await release.promise;
+    return [{ remId: 'bio-water', type: 'backward' }];
+  };
+  f.rows.get('chem-water')!.getCards = async () => {
+    await new Promise<void>(resolve => setImmediate(resolve));
+    setImmediate(release.resolve);
+    return [{ remId: 'chem-water', type: 'backward' }];
+  };
+  const { groups } = await scan(f);
+  assert.deepEqual(groups.map(g => g.question), ['H₂O', 'Second question']);
+  assert.deepEqual(groups[0].copies.map(c => c.id), ['bio-water', 'chem-water']);
+});
+
+test('closing the finder during a lookup stops navigation and further document reads', async () => {
+  const f = fresh();
+  f.courses();
+  const read = f.api.rem.findOne;
+  let controller = new AbortController();
+  let documentReads = 0;
+  f.rows.get('bio')!.isDocument = async () => { documentReads++; return true; };
+  f.api.rem.findOne = async id => { controller.abort(); return read(id); };
+  await assert.rejects(openCopy(f.api, 'bio-water', controller.signal), { name: 'AbortError' });
+  assert.deepEqual(f.opened, []);
+  controller = new AbortController();
+  await assert.rejects(currentDocument(f.api, controller.signal), { name: 'AbortError' });
+  assert.equal(documentReads, 0);
+});
+
+test('a mismatched lookup cannot open or select another Rem', async () => {
+  const f = fresh();
+  f.api.rem.findOne = async () => f.rows.get('chem');
+  assert.equal(await openCopy(f.api, 'gone'), false);
+  assert.equal(await currentDocument(f.api), undefined);
+  assert.deepEqual(f.opened, []);
+});
+
+test('abort at the final progress callback never returns a report', async () => {
+  const f = fresh();
+  const controller = new AbortController();
+  await assert.rejects(compare(f.api, f.sources, controller.signal, () => controller.abort()), { name: 'AbortError' });
+});
+
+test('invalid IDs and unreadable child lists never produce SDK requests outside the tree', async () => {
+  const f = fresh();
+  f.courses();
+  f.rows.get('chem')!.children!.push(...([null, 12, '', ' '] as unknown as string[]));
+  f.put('bad', 'bio', 'Malformed', undefined, { children: 'not-an-array' as unknown as string[] });
+  const result = await scan(f);
+  assert.equal(result.groups.length, 1);
+  assert.ok(result.partial);
+  assert.equal(result.excluded.unavailable, 5);
+  assert.deepEqual(f.batches.flat().sort(), [...f.rows.keys()].sort());
+  for (const id of ['', ' ', null, 0]) {
+    await assert.rejects(scan({ api: f.api, sources: [f.sources[0], { id: id as string, title: 'Invalid' }] }), RangeError);
+  }
+  const sparse = [...f.sources];
+  delete sparse[1];
+  await assert.rejects(scan({ api: f.api, sources: sparse }), RangeError);
+  assert.equal(f.batches.length, 2);
+});
+
+test('repeated child links cannot monopolize a scan even below the distinct Rem limit', async () => {
+  const f = fresh();
+  f.courses();
+  f.rows.get('chem')!.children!.push(...Array(10000).fill('chem-water'));
+  const result = await scan(f);
+  assert.equal(result.groups.length, 1);
+  assert.equal(result.checked, 6);
+  assert.equal(result.capped, false);
+  assert.ok(result.partial && result.linksCapped);
+  assert.ok(result.excluded.repeated > 0 && result.excluded.repeated <= 4000);
+});
+
+test('an unreadable row does not discard matches from the rest of its batch', async () => {
+  const f = fresh();
+  f.courses();
+  const find = f.api.rem.findMany;
+  f.api.rem.findMany = async ids => (await find(ids))?.map(row => row._id === 'chem-cell' ? null! : row);
+  const result = await scan(f);
+  assert.ok(result.partial);
+  assert.equal(result.excluded.unavailable, 1);
+  assert.equal(result.groups.length, 1);
+});
+
+test('unknown practice directions and sparse text cannot produce false matches', async () => {
+  const f = fresh();
+  for (const { id } of f.sources) {
+    const key = id + '-unknown';
+    f.put(key, id, 'Unknown', 'Direction', {
+      getPracticeDirection: async () => 'other' as 'forward',
+      getCards: async () => [{ remId: key, type: 'other' }],
+    });
+    const text = ['AB'];
+    if (id === 'bio') text.length = 2;
+    f.put(id + '-sparse', id, 'A', 'B', { text });
+  }
+  const result = await scan(f);
+  assert.deepEqual(result.groups, []);
+  assert.ok(result.partial);
+  assert.equal(result.excluded.unavailable, 2);
+  assert.equal(result.excluded.rich, 1);
+});
+
+test('a deep chain uses bounded iterative reads and still visits the second source', async () => {
+  const f = fresh();
+  for (let i = 0; i < 2400; i++) f.put('node' + i, i ? 'node' + (i - 1) : 'bio', 'Heading');
+  f.put('sibling', 'chem', 'Other heading');
+  const result = await scan(f);
+  assert.ok(result.partial && result.capped);
+  assert.equal(result.checked, 2000);
+  assert.ok(f.batches[1].includes('sibling'));
+  assert.equal(new Set(f.batches.flat()).size, 2000);
+});
+
+test('compare again refreshes renamed source labels without changing the selection or reading extra rows', async () => {
+  const f = fresh();
+  f.courses();
+  const before = await scan(f);
+  f.rows.set('chem', { ...f.rows.get('chem')!, text: ['Geology'] });
+  const after = await scan(f);
+  assert.deepEqual(after.sources, [f.sources[0], { id: 'chem', title: 'Geology' }]);
+  assert.equal(before.sources[1].title, 'Chemistry');
+  assert.equal(f.sources[1].title, 'Chemistry');
+  assert.deepEqual(after.groups, before.groups);
+  assert.equal(f.batches.length, 4);
+});

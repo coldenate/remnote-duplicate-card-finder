@@ -48,7 +48,7 @@ body.dark {
 .finder .primary { color: white; background: var(--action); border-color: var(--action); }
 .finder [role=status]:not(:empty) { margin-top: 12px; }
 .finder .results { margin-top: 18px; border-top: 1px solid var(--line); padding-top: 16px; }
-.finder .warning { background: var(--notice); color: var(--warn); padding: 12px; margin-bottom: 16px; border-radius: 6px; }
+.finder .finder-coverage-alert { display: block; background: var(--notice); color: var(--warn); padding: 12px; margin-bottom: 16px; border-radius: 6px; }
 .finder summary { font-weight: 500; font-size: 13px; padding: 8px 0; }
 .finder dl { display: grid; grid-template-columns: 1fr auto; font-size: 13px; color: var(--subtle); gap: 6px; margin-bottom: 14px; }
 .finder dd { margin: 0; }

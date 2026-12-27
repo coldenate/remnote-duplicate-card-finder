@@ -18,4 +18,8 @@ assert.equal(manifest.requestNative, false);
 assert.deepEqual(manifest.requiredScopes, [{ type: 'All', level: 'Read' }]);
 assert.ok(readFileSync('README.md', 'utf8').includes(manifest.name));
 assert.ok(readFileSync('public/logo.svg', 'utf8').includes('<svg'));
-console.log(`${sdk.name} ${sdk.version} parseManifest: OK; README and logo: OK`);
+const notices = readFileSync('THIRD-PARTY-NOTICES.txt', 'utf8');
+for (const credit of ['TJ Holowaychuk', 'Josh Junon', 'Zeit, Inc.', 'Vercel, Inc.']) {
+  assert.ok(notices.includes(credit), `Missing bundled dependency credit for ${credit}`);
+}
+console.log(`${sdk.name} ${sdk.version} parseManifest: OK; README, logo and notices: OK`);

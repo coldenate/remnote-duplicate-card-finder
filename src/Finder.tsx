@@ -3,11 +3,11 @@ import { compare, currentDocument, openCopy, type Reader, type Report, type Sour
 
 const perPage = 6;
 const directionLabels = { forward: 'Forward', backward: 'Reverse only', both: 'Both directions' };
-function Results({ report, sources, open }: {
-  report: Report; sources: Source[]; open: (id: string) => void;
+export function Results({ report, open }: {
+  report: Report; open: (id: string) => void;
 }) {
   const [position, setPosition] = useState({ group: 0, offset: 0 });
-  const { groups, excluded, checked, missing, capped, partial } = report;
+  const { sources, groups, excluded, checked, missing, capped, partial } = report;
   const { group, offset } = position;
   const current = groups[group];
   const notEnough = sources.length - missing.length < 2;
@@ -17,9 +17,10 @@ function Results({ report, sources, open }: {
     heading.current?.focus();
   }
   return <section className="results" aria-label="Comparison results">
-    {partial && <div role="alert" className="warning">
+    {partial && <div role="alert" className="finder-coverage-alert">
       <strong>Partial coverage</strong>
       {capped && <p>Reached the 2,000 Rem limit. Try smaller documents.</p>}
+      {report.linksCapped && <p>Too many repeated or invalid child links. Try smaller documents.</p>}
       {missing.map(i => <p key={i}>Source {i + 1} is missing or no longer a document. Remove it and try again.</p>)}
       {excluded.unavailable > 0 && <p>{excluded.unavailable} inaccessible or moved. Their branches may be missing.</p>}
       {notEnough && <p>Comparison stopped. Two readable documents are required.</p>}
@@ -64,12 +65,27 @@ function Results({ report, sources, open }: {
   </section>;
 }
 
+export function bindScanEscape(root: HTMLElement, cancel: () => void) {
+  // Clicking static text moves focus to the widget document's body.
+  const doc = root.ownerDocument;
+  const onKeyDown = (event: KeyboardEvent) => {
+    if (event.key !== 'Escape' || event.isComposing || event.defaultPrevented) return;
+    if (event.target !== doc.body && !root.contains(event.target as Node)) return;
+    event.preventDefault();
+    event.stopPropagation();
+    cancel();
+  };
+  doc.addEventListener('keydown', onKeyDown);
+  return () => doc.removeEventListener('keydown', onKeyDown);
+}
+
 export function Finder({ api }: { api: Reader }) {
   const [sources, setSources] = useState<Source[]>([]);
   const [report, setReport] = useState<Report>();
   const [status, setStatus] = useState('');
   const [busy, setBusy] = useState<'add' | 'scan' | 'open'>();
   const active = useRef<AbortController>();
+  const panel = useRef<HTMLElement>(null);
   const addButton = useRef<HTMLButtonElement>(null);
   const compareButton = useRef<HTMLButtonElement>(null);
   useLayoutEffect(() => () => active.current?.abort(), []);
@@ -99,7 +115,7 @@ export function Finder({ api }: { api: Reader }) {
     setStatus('');
     try {
       if (action === 'add') {
-        const source = await currentDocument(api);
+        const source = await currentDocument(api, signal);
         if (signal.aborted) return;
         if (!source) setStatus('Open a document in the editor first.');
         else if (sources.some(item => item.id === source.id)) setStatus('Already added. Open a different document.');
@@ -109,9 +125,10 @@ export function Finder({ api }: { api: Reader }) {
         const result = await compare(api, sources, signal, n => setStatus(`Comparing… ${n.toLocaleString()} Rem requested`));
         if (!signal.aborted) {
           setStatus('');
+          setSources(result.sources);
           setReport(result);
         }
-      } else if (id && !await openCopy(api, id) && !signal.aborted) {
+      } else if (id && !await openCopy(api, id, signal) && !signal.aborted) {
         setStatus('Copy unavailable. Compare again to refresh the report.');
       }
     } catch {
@@ -124,9 +141,10 @@ export function Finder({ api }: { api: Reader }) {
     }
   }
   const scanning = busy === 'scan';
-  return <main className="finder" onKeyDown={event => {
-    if (scanning && event.key === 'Escape') { event.stopPropagation(); cancel(); }
-  }}>
+  useLayoutEffect(() => {
+    if (scanning && panel.current) return bindScanEscape(panel.current, cancel);
+  }, [scanning]);
+  return <main className="finder" ref={panel}>
     <h1>Duplicate cards</h1>
     <p className="intro">Find identical questions, answers and directions across 2–5 documents.</p>
     <section aria-label="Source documents">
@@ -152,7 +170,7 @@ export function Finder({ api }: { api: Reader }) {
       {scanning ? 'Cancel' : report ? 'Compare again' : 'Compare cards'}
     </button>
     <div role="status">{status}</div>
-    {report && <Results report={report} sources={sources} open={id => run('open', id)} />}
+    {report && <Results report={report} open={id => run('open', id)} />}
     <footer>Read only · Basic text cards · 2,000 Rem limit</footer>
   </main>;
 }

@@ -9,7 +9,7 @@ for (const name of ['manifest.json', 'logo.svg', 'index.html', 'App.css']) {
 }
 // Preserve the README's repository-relative image paths alongside the root plugin icon.
 files['public/logo.svg'] = files['logo.svg'];
-for (const name of ['README.md', 'public/walkthrough.svg', 'THIRD-PARTY-NOTICES.txt']) {
+for (const name of ['LICENSE.txt', 'README.md', 'public/walkthrough.svg', 'THIRD-PARTY-NOTICES.txt']) {
   files[name] = await readFile(name);
 }
 for (const name of ['index', 'finder']) {
