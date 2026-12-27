@@ -10,6 +10,8 @@ Compare basic text flashcards across **two to five RemNote documents**. Open eac
 2. In the right sidebar, choose **Add current document**. Open **Chemistry** in the editor and add it the same way. Check the numbered list, then choose **Compare cards**.
 3. Review the question, answer and direction. Use **Open 1** and **Open 2** to visit the copies in context. For longer reports, move between matches or page through copies.
 
+The number before a document title is its position in your source list. The number after **Open** counts copies of the current match in the order found. For example, **Open 1** beside **2. Chemistry** takes you to the first copy, in Chemistry. Choose by document title.
+
 ![Illustration: Biology and Chemistry each contain Water ← H₂O. The reverse-only match asks H₂O and answers Water. Open 1 leads to Biology and Open 2 to Chemistry. The two Cell answers differ.](public/walkthrough.svg)
 
 In this example **Water ← H₂O** is practiced in reverse: you see **H₂O** and recall **Water**. Both documents have that exact card. **Cell** means a unit of life in one course and an electrochemical device in the other, so it doesn't match. The finder compares text, not meaning. Check the surrounding notes even when the wording is identical.

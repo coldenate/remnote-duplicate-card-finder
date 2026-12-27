@@ -65,12 +65,27 @@ export function Results({ report, open }: {
   </section>;
 }
 
+export function bindScanEscape(root: HTMLElement, cancel: () => void) {
+  // Clicking static text moves focus to the widget document's body.
+  const doc = root.ownerDocument;
+  const onKeyDown = (event: KeyboardEvent) => {
+    if (event.key !== 'Escape' || event.isComposing || event.defaultPrevented) return;
+    if (event.target !== doc.body && !root.contains(event.target as Node)) return;
+    event.preventDefault();
+    event.stopPropagation();
+    cancel();
+  };
+  doc.addEventListener('keydown', onKeyDown);
+  return () => doc.removeEventListener('keydown', onKeyDown);
+}
+
 export function Finder({ api }: { api: Reader }) {
   const [sources, setSources] = useState<Source[]>([]);
   const [report, setReport] = useState<Report>();
   const [status, setStatus] = useState('');
   const [busy, setBusy] = useState<'add' | 'scan' | 'open'>();
   const active = useRef<AbortController>();
+  const panel = useRef<HTMLElement>(null);
   const addButton = useRef<HTMLButtonElement>(null);
   const compareButton = useRef<HTMLButtonElement>(null);
   useLayoutEffect(() => () => active.current?.abort(), []);
@@ -126,9 +141,10 @@ export function Finder({ api }: { api: Reader }) {
     }
   }
   const scanning = busy === 'scan';
-  return <main className="finder" onKeyDown={event => {
-    if (scanning && event.key === 'Escape') { event.stopPropagation(); cancel(); }
-  }}>
+  useLayoutEffect(() => {
+    if (scanning && panel.current) return bindScanEscape(panel.current, cancel);
+  }, [scanning]);
+  return <main className="finder" ref={panel}>
     <h1>Duplicate cards</h1>
     <p className="intro">Find identical questions, answers and directions across 2–5 documents.</p>
     <section aria-label="Source documents">

@@ -11,3 +11,5 @@ Bounded traversal of repeated child links and preserved readable matches when a 
 Kept partial coverage alerts visible when RemNote hides elements with its own warning class.
 
 Disabled stale commands when closing or restarting the plugin. Repeated activation now registers one command. Failed launches display a retry message when RemNote can show it.
+
+Escape now cancels a comparison after clicking the sidebar heading or other static text. The guide explains how the document and copy numbers relate.
