@@ -4,6 +4,7 @@
   "private": true,
   "type": "module",
   "author": "coldenate",
+  "license": "MIT",
   "engines": { "node": ">=22.15" },
   "scripts": {
     "typecheck": "tsc --noEmit",

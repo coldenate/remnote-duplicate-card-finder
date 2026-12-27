@@ -68,4 +68,4 @@ Validation uses the pinned RemNote SDK's manifest parser. The build writes `Plug
 
 ## License
 
-No license is specified for the plugin itself. Bundled dependencies retain their own licenses; see [third-party notices](THIRD-PARTY-NOTICES.txt).
+Copyright © 2026 coldenate. This plugin is available under the [MIT License](LICENSE.txt). Bundled dependencies retain their own licenses. See the [third-party notices](THIRD-PARTY-NOTICES.txt).
