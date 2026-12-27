@@ -1,10 +1,10 @@
 # Cross-Document Duplicate Finder
 
-## 1.1.0 · Unreleased
+## 1.1.0
 
-Licensed the plugin under MIT and included the license in the installation ZIP.
+Added a RemNote Guest screenshot, a quick start guide and direct links to support and version history. Included the MIT license in the plugin package.
 
-Updated the icon and illustrated reverse-only matches, exclusions and local setup. The test runner no longer requires a local IPC socket.
+Updated the icon and explained reverse-only matches and exclusions. The test runner no longer requires a local IPC socket.
 
 Kept match and copy order stable when host lookups finish at different times. Closing the finder during a copy lookup now prevents a late navigation. Comparing again refreshes renamed document labels.
 
