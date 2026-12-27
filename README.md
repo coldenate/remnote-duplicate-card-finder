@@ -1,6 +1,10 @@
 # Cross-Document Duplicate Finder
 
+[![Install from the RemNote marketplace](https://raw.githubusercontent.com/coldenate/remnote-duplicate-card-finder/main/.github/badges/remnote.svg)](https://www.remnote.com/plugins/remnote-duplicate-card-finder) [![GitHub release v1.1.0](https://raw.githubusercontent.com/coldenate/remnote-duplicate-card-finder/main/.github/badges/v1.1.0.svg)](https://github.com/coldenate/remnote-duplicate-card-finder/releases/tag/v1.1.0)
+
 Compare basic text flashcards in **two to five documents**. See the question and answer once, then open each copy in its original notes. You decide whether to keep the repetition. The finder never edits, merges, deletes or reschedules cards.
+
+[Install from the RemNote marketplace](https://www.remnote.com/plugins/remnote-duplicate-card-finder) or search for **Cross-Document Duplicate Finder** in **Settings → Plugins**.
 
 ## Compare two documents
 
